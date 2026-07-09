@@ -1,0 +1,39 @@
+@charset "UTF-8";
+body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #020617;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      width: 90%;
+      max-width: 750px;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 30px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    .label {
+      display: block;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }

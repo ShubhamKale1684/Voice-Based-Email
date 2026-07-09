@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Insert title here</title>
+</head>
+<body>
+<h1>Home!</h1>
+ <h2 th:text="${speechMessage}" id="message"></h2>
+<script th:inline="javascript">
+const message = '[[${speechMessage}]]';
+</script>
+
+<script>
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+    }
+    // Speak ONLY if message exists
+    if (message) {
+        speak(message+" Redirecting To Home");
+        window.location.href = "/form";
+    }
+    console.log(message)
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Email Logs</title>
+    <style type="text/css">
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #0f172a; /* dark blue */
+        color: #f8fafc;
+        margin: 0;
+        padding: 0;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 50px auto;
+        padding: 30px;
+        background: #020617;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 32px;
+        margin-bottom: 10px;
+      }
+
+      .hint {
+        text-align: center;
+        color: #94a3b8;
+        margin-bottom: 30px;
+      }
+
+      .main-btn {
+        display: block;
+        margin: 0 auto 30px auto;
+        padding: 15px 30px;
+        font-size: 18px;
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .main-btn:hover {
+        background-color: #1d4ed8;
+      }
+
+      #emailList {
+        list-style: none;
+        padding: 0;
+      }
+
+      .email-item {
+        background: #020617;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        font-size: 18px;
+      }
+
+      .email-item span {
+        display: block;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+  	<div class="container">
+    <h1>📧 Email Inbox</h1>
+      <ul id="emailList"></ul>
+  	</div>
+    <script>
+      let emails = [];
+      let recognition = null;
+      let isSpeaking = false;
+      let hasUserClicked = false;
+
+      /* ---------------- USER CLICK TO START ---------------- */
+
+      document.addEventListener(
+        "click",
+        () => {
+          if (hasUserClicked) return;
+          hasUserClicked = true;
+
+          loadEmails();
+        },
+        { once: true },
+      );
+
+      /* ---------------- FETCH EMAIL LOGS ---------------- */
+
+      function loadEmails() {
+        fetch("/api/emails/logs")
+          .then((res) => res.json())
+          .then((data) => {
+            emails = data;
+            showEmails();
+            speakEmailLogs();
+          })
+          .catch((err) => console.error(err));
+      }
+
+      function showEmails() {
+        const list = document.getElementById("emailList");
+        list.innerHTML = "";
+
+        emails.forEach((e) => {
+          const li = document.createElement("li");
+          li.className = "email-item";
+          li.innerHTML = `
+      <span><strong>ID:</strong> ${e.id}</span>
+      <span><strong>Name:</strong> ${e.name}</span>
+      <span><strong>Email:</strong> ${e.reciepient}</span>
+      <span><strong>Sent At:</strong> ${formatTime(e.sentAt)}</span>
+    `;
+          list.appendChild(li);
+        });
+      }
+
+      /* ---------------- SPEECH OUTPUT ---------------- */
+
+      function speak(text, callback) {
+        isSpeaking = true;
+        stopListening();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1;
+
+        utter.onend = () => {
+          isSpeaking = false;
+          if (callback) callback();
+          startListening(); // ONLY after speaking stops
+        };
+
+        speechSynthesis.speak(utter);
+      }
+
+      function speakEmailLogs() {
+        if (emails.length === 0) {
+          speak("You have no sent emails.");
+          return;
+        }
+
+        let delay = 0;
+
+        emails.forEach((e) => {
+          const text = `
+      Email ID ${e.id}.
+      Name ${e.name}.
+      Email ${normalizeEmail(e.reciepient)}.
+      Sent at ${formatTime(e.sentAt)}.
+    `;
+
+          setTimeout(() => speak(text), delay);
+          delay += text.split(" ").length * 180;
+        });
+
+        setTimeout(() => {
+          speak("Say read followed by the email number.");
+        }, delay + 500);
+      }
+
+      /* ---------------- SPEECH RECOGNITION ---------------- */
+
+      function startListening() {
+        if (isSpeaking) return;
+
+        if (!recognition) {
+          recognition = new (
+            window.SpeechRecognition || window.webkitSpeechRecognition
+          )();
+          recognition.lang = "en-US";
+          recognition.continuous = false;
+          recognition.interimResults = false;
+
+          recognition.onresult = (e) => {
+            const text = e.results[0][0].transcript.toLowerCase().trim();
+            console.log("User said:", text);
+
+            if (!text.includes("read")) return;
+
+            const number = extractNumberFromSpeech(text);
+
+            if (!number) {
+              speak("Invalid email number. Please try again.");
+              return;
+            }
+
+            readFullEmail(number);
+          };
+
+          recognition.onerror = () => restartListening();
+          recognition.onend = () => restartListening();
+        }
+
+        recognition.start();
+      }
+
+      function stopListening() {
+        if (recognition) recognition.stop();
+      }
+
+      function restartListening() {
+        if (!isSpeaking) {
+          setTimeout(() => startListening(), 700);
+        }
+      }
+
+      /* ---------------- FULL EMAIL ---------------- */
+   function readFullEmail(id) {
+  if (id < 1 || id > emails.length) {
+    speak("Invalid email number.");
+    return;
+  }
+  speak(`Reading email ${id}`, () => {
+    // OPTION 1: redirect to frontend reader page
+   window.location.href = `/read-email?id=${id}`;
+   
+  });
+}
+      /* ---------------- HELPERS ---------------- */
+
+      function extractNumberFromSpeech(text) {
+        text = text.toLowerCase();
+
+        const map = [
+          { n: 1, w: ["1", "one", "first", "1st"] },
+          { n: 2, w: ["2", "two", "second", "2nd", "to", "too", "tu"] },
+          { n: 3, w: ["3", "three", "third", "3rd"] },
+          { n: 4, w: ["4", "four", "fourth", "4th", "for"] },
+          { n: 5, w: ["5", "five", "fifth", "5th"] },
+          { n: 6, w: ["6", "six", "sixth", "6th"] },
+          { n: 7, w: ["7", "seven", "seventh", "7th"] },
+          { n: 8, w: ["8", "eight", "eighth", "8th", "ate"] },
+          { n: 9, w: ["9", "nine", "ninth", "9th"] },
+          { n: 10, w: ["10", "ten", "tenth", "10th"] },
+        ];
+
+        for (let item of map) {
+          for (let word of item.w) {
+            if (new RegExp(`\\b${word}\\b`).test(text)) {
+              return item.n; // ← REAL NUMBER
+            }
+          }
+        }
+        return null;
+      }
+
+      function normalizeEmail(email) {
+        return email.replace("@", " at ").replace(/\./g, " dot ");
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        let h = d.getHours();
+        const m = d.getMinutes().toString().padStart(2, "0");
+        const ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+    </script>
+  </body>
+</html>
+

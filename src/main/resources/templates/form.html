@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./CSS/form.css" />
+    <title>Document</title>
+  </head>
+  <body>
+    <!-- <h1>Voice Based Email System For Visually Chalanged People.</h1> -->
+    <div class="main">
+      <form method="post" action="/send" id="form">
+        <div class="name">
+          <label for="name">Name<span>*</span></label>
+          <input type="text" name="name" id="name" required />
+        </div>
+        <div class="recipient">
+          <label for="recipient">Recipient<span>*</span></label>
+          <input type="email" required name="to" id="recipient" />
+        </div>
+        <div class="subject">
+          <label for="subject">Subject<span>*</span></label>
+          <textarea name="subject" id="subject" required></textarea>
+        </div>
+        <div class="body">
+          <label for="body">Body<span>*</span></label>
+          <textarea name="body" id="body" required></textarea>
+        </div>
+        <div class="send">
+          <button type="submit">Send</button>
+        </div>
+      </form>
+    </div>
+    <script src="./javaScript/script.js"></script>
+  </body>
+</html>
